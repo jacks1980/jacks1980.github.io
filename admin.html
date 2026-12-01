@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data: https:; connect-src https://api.github.com; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Store admin</title>
+<style>
+:root{--line:#e0e0dc;--mut:#7b7b78;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:"Helvetica Neue",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 var(--sans);color:#111;background:#f6f6f4;padding:0 0 110px}
+button,input,select,textarea{font:inherit;color:inherit}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font:700 18px var(--mono);letter-spacing:.12em;text-transform:uppercase;margin:6px 0 4px}
+h2{font:700 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px}
+.sub{color:var(--mut);font-size:13px;margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--line);padding:16px;margin-bottom:14px}
+label{display:block;font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:12px 0 5px}
+input,select,textarea{width:100%;border:1px solid #bdbdb8;background:#fff;padding:11px;border-radius:0}
+input[type=color]{padding:2px;height:42px}
+input[type=checkbox]{width:auto;margin-right:8px}
+textarea{min-height:70px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.btn{display:inline-block;background:#111;color:#fff;border:0;padding:13px 18px;font:700 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;text-align:center;text-decoration:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.o{background:#fff;color:#111;border:1px solid #111}
+.btn.s{padding:8px 11px;font-size:11px}
+.note{font:12px/1.55 var(--mono);color:var(--mut)}
+.warn{background:#fff7e0;border:1px solid #e6cf85;padding:12px;font-size:13px;margin-bottom:14px}
+.prod{display:grid;grid-template-columns:110px 1fr;gap:14px}
+@media(max-width:480px){.prod{grid-template-columns:1fr}}
+.pic{width:110px;aspect-ratio:4/5;background:#eee;display:grid;place-items:center;border:1px solid var(--line);overflow:hidden;font:10px var(--mono);color:var(--mut);text-align:center}
+.pic img{width:100%;height:100%;object-fit:cover}
+.pbtn{display:block;margin-top:8px;font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid #111;padding:8px;text-align:center;cursor:pointer;width:110px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+details{margin-top:12px}summary{font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);cursor:pointer}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #111;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;z-index:5}
+#bar .btn{flex:none}
+#status{flex:1;font:12px/1.4 var(--mono);min-height:34px;display:flex;align-items:center}
+#status.err{color:#b3261e}#status.ok{color:#1a7f3c}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Store admin</h1>
+  <p class="sub">Add real photos, edit products and publish them to your live store.</p>
+
+  <section class="card" id="connect">
+    <h2>1. Connect to GitHub</h2>
+    <div class="warn">Anyone can open this page, but it can do nothing without your private GitHub token. The token stays in this browser tab only. Never share it.</div>
+    <div class="two">
+      <div><label for="owner">GitHub username</label><input id="owner" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div><label for="repo">Repository</label><input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    </div>
+    <label for="branch">Branch</label><input id="branch" value="main" autocomplete="off" autocapitalize="off">
+    <label for="token">Access token</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_...">
+    <label style="text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:13px"><input type="checkbox" id="keep">Keep me connected until I close this tab</label>
+    <div class="row"><button class="btn" id="connectBtn">Connect</button></div>
+    <details><summary>How do I get a token?</summary>
+      <p class="note" style="margin-top:8px">1. On github.com (Desktop site) tap your picture &rarr; Settings &rarr; Developer settings &rarr; Personal access tokens &rarr; Fine-grained tokens &rarr; Generate new token.<br>
+      2. Expiration: 30 or 90 days.<br>
+      3. Repository access: <b>Only select repositories</b>, then choose your store repo only.<br>
+      4. Permissions &rarr; Repository permissions &rarr; <b>Contents: Read and write</b>. Nothing else.<br>
+      5. Generate, copy the token and paste it above. If it ever leaks, delete it on GitHub.</p>
+    </details>
+  </section>
+
+  <div id="app" class="hide">
+    <section class="card">
+      <h2>2. Store details</h2>
+      <label for="cBrand">Brand name</label><input id="cBrand" maxlength="40">
+      <label for="cWa">WhatsApp number (country code, digits only)</label><input id="cWa" inputmode="numeric" maxlength="20" placeholder="919876543210">
+      <label for="cAddr">Shop address</label><input id="cAddr" maxlength="160">
+      <label for="cHours">Opening hours</label><input id="cHours" maxlength="100">
+    </section>
+
+    <h2 style="margin:20px 0 10px">3. Products</h2>
+    <div id="list"></div>
+    <div class="row" style="margin-bottom:20px"><button class="btn o" id="addBtn">+ Add product</button><a class="btn o" id="live" href="index.html" target="_blank" rel="noopener">Open live store</a></div>
+    <p class="note">Tip: use upright (portrait) photos. They are shrunk to 1200px so the store stays fast. After you publish, GitHub takes about 1&ndash;2 minutes to update the live store.</p>
+  </div>
+</main>
+
+<div id="bar" class="hide"><button class="btn" id="pubBtn">Publish changes</button><div id="status" role="status" aria-live="polite"></div></div>
+
+<script>
+const DEFAULTS=[{"id":1,"name":"Shadow Boxy Tee","cat":"T-Shirts","price":1499,"type":"tee","bg":"#e9462e","color":"#151515","ink":"#f2f2f0","print":"circle","desc":"240gsm heavyweight cotton. Boxy cut, ribbed collar.","image":"","payLink":""},{"id":2,"name":"Static Graphic Tee","cat":"T-Shirts","price":1299,"type":"tee","bg":"#2c63d6","color":"#f2efe6","ink":"#151515","print":"bolt","desc":"Soft washed cotton with a chest graphic.","image":"","payLink":""},{"id":3,"name":"Wave Heavy Tee","cat":"T-Shirts","price":1599,"type":"tee","bg":"#f2c230","color":"#1a1a1a","ink":"#f2c230","print":"text","word":"WAVE","desc":"Thick, structured tee that holds its shape.","image":"","payLink":""},{"id":4,"name":"Core Stripe Tee","cat":"T-Shirts","price":1199,"type":"tee","bg":"#1f9d6c","color":"#ece7da","ink":"#1f9d6c","print":"stripe","desc":"Everyday tee with a bold chest stripe.","image":"","payLink":""},{"id":5,"name":"Resort Camp Shirt","cat":"Shirts","price":2299,"type":"shirt","bg":"#c8338f","color":"#f4eee0","ink":"#111","print":"none","desc":"Short sleeve camp collar shirt in a light drape.","image":"","payLink":""},{"id":6,"name":"Noir Button Shirt","cat":"Shirts","price":2499,"type":"shirt","bg":"#e6e2d8","color":"#17171a","ink":"#111","print":"none","desc":"Clean black button-up with a chest pocket.","image":"","payLink":""},{"id":7,"name":"Sand Boxy Shirt","cat":"Shirts","price":2399,"type":"shirt","bg":"#2a2a2e","color":"#c9b79a","ink":"#111","print":"none","desc":"Relaxed boxy shirt in sandy cotton.","image":"","payLink":""},{"id":8,"name":"Linen Day Shirt","cat":"Shirts","price":2199,"type":"shirt","bg":"#e9462e","color":"#e9e2d0","ink":"#111","print":"none","desc":"Breathable linen blend for hot days.","image":"","payLink":""},{"id":9,"name":"Side Eye Baggy Pant","cat":"Pants","price":2799,"type":"pants","bg":"#5b3fd1","color":"#1b1b1e","ink":"#f2f2f0","print":"stripe","desc":"Wide baggy fit with side stripes.","image":"","payLink":""},{"id":10,"name":"Cargo Wide Pant","cat":"Pants","price":3199,"type":"pants","bg":"#f2c230","color":"#4a5230","ink":"#f2f2f0","print":"none","desc":"Utility cargo with a wide straight leg.","image":"","payLink":""},{"id":11,"name":"Denim Baggy Jean","cat":"Pants","price":3499,"type":"pants","bg":"#1f9d6c","color":"#34507a","ink":"#f2f2f0","print":"none","desc":"Heavy rigid denim. Loose through the leg.","image":"","payLink":""},{"id":12,"name":"Core Track Pant","cat":"Pants","price":2199,"type":"pants","bg":"#e9462e","color":"#26262a","ink":"#f2f2f0","print":"stripe","desc":"Brushed fleece track pant, tapered ankle.","image":"","payLink":""},{"id":13,"name":"Drop Shoulder Tee","cat":"Oversized","price":1999,"type":"over","bg":"#2c63d6","color":"#efece3","ink":"#151515","print":"text","word":"UNSEEN","desc":"Oversized fit with dropped shoulders. Take your usual size.","image":"","payLink":""},{"id":14,"name":"Heavy Oversized Tee","cat":"Oversized","price":2199,"type":"over","bg":"#f2c230","color":"#17171a","ink":"#f2f2f0","print":"star","desc":"Extra long and wide. Thick 280gsm cotton.","image":"","payLink":""},{"id":15,"name":"Acid Wash Oversized","cat":"Oversized","price":2299,"type":"over","bg":"#c8338f","color":"#6e7480","ink":"#f2f2f0","print":"bolt","desc":"Garment-dyed acid wash. Every piece is a little different.","image":"","payLink":""},{"id":16,"name":"Boxy Oversized Tee","cat":"Oversized","price":1899,"type":"over","bg":"#1f9d6c","color":"#e9462e","ink":"#f2f2f0","print":"circle","desc":"Boxy, roomy and cropped slightly shorter.","image":"","payLink":""}];
+const CATS=["T-Shirts","Shirts","Pants","Oversized"];
+const TYPES=[["tee","T-shirt"],["shirt","Shirt"],["pants","Pants"],["over","Oversized"]];
+const PRINTS=["none","circle","bolt","star","text","stripe"];
+const HEX=/^#[0-9a-f]{6}$/i;
+const $=s=>document.querySelector(s);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function say(msg,kind){const s=$("#status");s.textContent=msg||"";s.className=kind||""}
+
+let gh={owner:"",repo:"",branch:"main",token:""},sha=null,products=[],config={},pending={},dirty=false;
+
+/* ---- defaults from the page address ---- */
+(function(){
+  const h=location.hostname,parts=location.pathname.split("/").filter(Boolean);
+  if(h.endsWith(".github.io")){$("#owner").value=h.split(".")[0];$("#repo").value=parts.length>1?parts[0]:h}
+  try{const t=sessionStorage.getItem("gh_t"),o=sessionStorage.getItem("gh_o"),r=sessionStorage.getItem("gh_r"),b=sessionStorage.getItem("gh_b");
+    if(t){$("#token").value=t;$("#keep").checked=true;if(o)$("#owner").value=o;if(r)$("#repo").value=r;if(b)$("#branch").value=b}}catch(e){}
+})();
+
+/* ---- helpers ---- */
+const b64enc=s=>{const b=new TextEncoder().encode(s);let bin="";for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin)};
+const b64dec=s=>{const bin=atob(s.replace(/\s/g,""));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))};
+async function api(method,url,body){
+  const r=await fetch("https://api.github.com"+url,{method:method,cache:"no-store",headers:{"Authorization":"Bearer "+gh.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok){const er=new Error((j&&j.message)||("HTTP "+r.status));er.status=r.status;throw er}
+  return j;
+}
+const base=()=>"/repos/"+encodeURIComponent(gh.owner)+"/"+encodeURIComponent(gh.repo);
+const cpath=p=>"/contents/"+p.split("/").map(encodeURIComponent).join("/");
+function markDirty(){dirty=true;say("Unpublished changes","")}
+addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+
+/* ---- connect ---- */
+$("#connectBtn").onclick=async()=>{
+  const o=$("#owner").value.trim(),r=$("#repo").value.trim(),b=$("#branch").value.trim()||"main",t=$("#token").value.trim();
+  if(!/^[A-Za-z0-9-]{1,39}$/.test(o)||!/^[A-Za-z0-9._-]{1,100}$/.test(r)||!/^[A-Za-z0-9._\/-]{1,100}$/.test(b)||t.length<20){alert("Please check your username, repository and token.");return}
+  gh={owner:o,repo:r,branch:b,token:t};
+  const btn=$("#connectBtn");btn.disabled=true;btn.textContent="Connecting...";
+  try{
+    const info=await api("GET",base());
+    if(!info.permissions||!info.permissions.push)throw new Error("This token cannot write to the repo. Give it Contents: Read and write.");
+    try{
+      const f=await api("GET",base()+cpath("products.json")+"?ref="+encodeURIComponent(gh.branch));
+      sha=f.sha;const d=JSON.parse(b64dec(f.content));
+      products=Array.isArray(d.products)?d.products:[];config=d.config&&typeof d.config==="object"?d.config:{};
+    }catch(e){
+      if(e.status!==404)throw e;
+      sha=null;products=JSON.parse(JSON.stringify(DEFAULTS));config={};
+    }
+    try{if($("#keep").checked){sessionStorage.setItem("gh_t",t);sessionStorage.setItem("gh_o",o);sessionStorage.setItem("gh_r",r);sessionStorage.setItem("gh_b",b)}else["gh_t","gh_o","gh_r","gh_b"].forEach(k=>sessionStorage.removeItem(k))}catch(e){}
+    $("#token").value="";
+    $("#connect").classList.add("hide");$("#app").classList.remove("hide");$("#bar").classList.remove("hide");
+    $("#cBrand").value=config.brand||"";$("#cWa").value=config.whatsapp||"";$("#cAddr").value=config.address||"";$("#cHours").value=config.hours||"";
+    products.forEach(sanitizeLoaded);render();say("Connected. Edit, then press Publish.","ok");
+  }catch(e){alert("Could not connect: "+e.message);gh.token=""}
+  btn.disabled=false;btn.textContent="Connect";
+};
+function sanitizeLoaded(p,i){
+  if(!Number.isInteger(p.id)||p.id<1)p.id=i+1;
+  p.name=typeof p.name==="string"?p.name:"";p.price=Number(p.price)||0;
+  if(!CATS.includes(p.cat))p.cat=CATS[0];
+  if(!TYPES.some(t=>t[0]===p.type))p.type="tee";
+  ["bg","color","ink"].forEach((k,j)=>{if(!HEX.test(p[k]))p[k]=["#e9462e","#151515","#f2f2f0"][j]});
+  if(!PRINTS.includes(p.print))p.print="none";
+  p.word=typeof p.word==="string"?p.word:"";p.desc=typeof p.desc==="string"?p.desc:"";
+  p.image=typeof p.image==="string"?p.image:"";p.payLink=typeof p.payLink==="string"?p.payLink:"";
+}
+for(const k of["cBrand","cWa","cAddr","cHours"])$("#"+k).addEventListener("input",markDirty);
+
+/* ---- photos ---- */
+async function shrink(file){
+  let bmp;
+  try{bmp=await createImageBitmap(file,{imageOrientation:"from-image"})}
+  catch(e){bmp=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}
+  const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight,sc=Math.min(1,1200/Math.max(w,h));
+  const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*sc));c.height=Math.max(1,Math.round(h*sc));
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("Could not read that image")),"image/jpeg",.84));
+}
+const toB64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(blob)});
+async function choosePhoto(p,file,pic){
+  if(!file)return;
+  if(!/^image\//.test(file.type)||file.size>30*1024*1024){alert("Please choose a photo (JPG, PNG or WebP) under 30 MB.");return}
+  try{
+    say("Preparing photo...","");
+    const blob=await shrink(file),b64=await toB64(blob);
+    const path="img/p"+p.id+"-"+Date.now().toString(36)+".jpg";
+    if(pending[p.id])URL.revokeObjectURL(pending[p.id].url);
+    pending[p.id]={path:path,b64:b64,url:URL.createObjectURL(blob)};
+    p.image=path;showPic(p,pic);markDirty();
+  }catch(e){say("Photo failed: "+e.message,"err")}
+}
+function showPic(p,pic){
+  pic.replaceChildren();
+  const pend=pending[p.id];
+  const src=pend?pend.url:(/^img\/[A-Za-z0-9._-]+$/.test(p.image)?p.image:(/^https:\/\//.test(p.image)?p.image:""));
+  if(src){const im=document.createElement("img");im.alt="";im.src=src;pic.appendChild(im)}else pic.textContent="No photo yet";
+}
+
+/* ---- product cards ---- */
+function field(parent,labelText,input){const l=el("label",null,labelText);parent.append(l,input);input.id=input.id||("f"+Math.random().toString(36).slice(2));l.htmlFor=input.id;return input}
+function render(){
+  const list=$("#list");list.replaceChildren();
+  products.forEach((p,i)=>{
+    const card=el("section","card"),grid=el("div","prod");
+    const left=el("div"),pic=el("div","pic");
+    const file=document.createElement("input");file.type="file";file.accept="image/*";file.className="hide";file.id="file"+p.id;
+    const pb=el("label","pbtn","Add / change photo");pb.htmlFor=file.id;pb.style.margin="8px 0 0";
+    file.onchange=()=>{choosePhoto(p,file.files[0],pic);file.value=""};
+    left.append(pic,pb,file);showPic(p,pic);
+    const right=el("div");
+    const name=document.createElement("input");name.value=p.name;name.maxLength=80;name.oninput=()=>{p.name=name.value;markDirty()};field(right,"Name",name);
+    const two=el("div","two");right.appendChild(two);
+    const w1=el("div"),w2=el("div");two.append(w1,w2);
+    const cat=document.createElement("select");CATS.forEach(c=>{const o=el("option",null,c);o.value=c;cat.appendChild(o)});cat.value=p.cat;cat.onchange=()=>{p.cat=cat.value;markDirty()};field(w1,"Section",cat);
+    const price=document.createElement("input");price.type="number";price.min="1";price.inputMode="numeric";price.value=p.price||"";price.oninput=()=>{p.price=Math.round(Number(price.value))||0;markDirty()};field(w2,"Price (₹)",price);
+    const type=document.createElement("select");TYPES.forEach(t=>{const o=el("option",null,t[1]);o.value=t[0];type.appendChild(o)});type.value=p.type;type.onchange=()=>{p.type=type.value;markDirty()};field(right,"Garment type (sets the size list)",type);
+    const desc=document.createElement("textarea");desc.value=p.desc;desc.maxLength=300;desc.oninput=()=>{p.desc=desc.value;markDirty()};field(right,"Description",desc);
+    const pay=document.createElement("input");pay.type="url";pay.value=p.payLink;pay.placeholder="https://rzp.io/...";pay.maxLength=300;pay.oninput=()=>{p.payLink=pay.value.trim();markDirty()};field(right,"Razorpay payment link (optional)",pay);
+    const det=document.createElement("details");det.appendChild(el("summary",null,"Drawing options (only used when there is no photo)"));
+    const t3=el("div","three");det.appendChild(t3);
+    [["bg","Poster colour"],["color","Garment colour"],["ink","Print colour"]].forEach(([k,lab])=>{const w=el("div");const c=document.createElement("input");c.type="color";c.value=p[k];c.oninput=()=>{p[k]=c.value;markDirty()};field(w,lab,c);t3.appendChild(w)});
+    const t2=el("div","two");det.appendChild(t2);
+    const pr=document.createElement("select");PRINTS.forEach(x=>{const o=el("option",null,x);o.value=x;pr.appendChild(o)});pr.value=p.print;pr.onchange=()=>{p.print=pr.value;markDirty()};const wa=el("div");field(wa,"Print",pr);
+    const word=document.createElement("input");word.value=p.word;word.maxLength=12;word.oninput=()=>{p.word=word.value;markDirty()};const wb=el("div");field(wb,"Print word",word);
+    t2.append(wa,wb);right.appendChild(det);
+    const row=el("div","row");
+    const up=el("button","btn o s","Move up"),dn=el("button","btn o s","Move down"),rm=el("button","btn o s","Delete");
+    up.onclick=()=>{if(i>0){[products[i-1],products[i]]=[products[i],products[i-1]];markDirty();render()}};
+    dn.onclick=()=>{if(i<products.length-1){[products[i+1],products[i]]=[products[i],products[i+1]];markDirty();render()}};
+    rm.onclick=()=>{if(confirm('Delete "'+(p.name||"this product")+'"?')){if(pending[p.id])URL.revokeObjectURL(pending[p.id].url);delete pending[p.id];products.splice(i,1);markDirty();render()}};
+    row.append(up,dn,rm);right.appendChild(row);
+    grid.append(left,right);card.appendChild(grid);list.appendChild(card);
+  });
+  if(!products.length)list.appendChild(el("p","note","No products yet. Tap + Add product."));
+}
+$("#addBtn").onclick=()=>{
+  const id=products.reduce((m,p)=>Math.max(m,p.id||0),0)+1;
+  products.push({id:id,name:"",cat:CATS[0],price:0,type:"tee",bg:"#e9462e",color:"#151515",ink:"#f2f2f0",print:"none",word:"",desc:"",image:"",payLink:""});
+  markDirty();render();const cards=document.querySelectorAll("#list .card");cards[cards.length-1].scrollIntoView({behavior:"smooth"});
+};
+
+/* ---- publish ---- */
+$("#pubBtn").onclick=async()=>{
+  for(const p of products){
+    if(!p.name.trim()){say("Every product needs a name.","err");return}
+    if(!(p.price>0)){say('"'+p.name+'" needs a price.',"err");return}
+    if(p.payLink&&!/^https:\/\//.test(p.payLink)){say('"'+p.name+'": the payment link must start with https://',"err");return}
+  }
+  const wa=$("#cWa").value.replace(/\D/g,"");
+  if($("#cWa").value&&!/^\d{8,15}$/.test(wa)){say("WhatsApp number should be 8 to 15 digits with country code.","err");return}
+  const btn=$("#pubBtn");btn.disabled=true;
+  try{
+    const ids=Object.keys(pending);let n=0;
+    for(const id of ids){
+      n++;say("Uploading photo "+n+" of "+ids.length+"...","");
+      await api("PUT",base()+cpath(pending[id].path),{message:"Add product photo",content:pending[id].b64,branch:gh.branch});
+    }
+    const data={config:{brand:$("#cBrand").value.trim(),whatsapp:wa,address:$("#cAddr").value.trim(),hours:$("#cHours").value.trim()},
+      products:products.map(p=>({id:p.id,name:p.name.trim(),cat:p.cat,price:p.price,type:p.type,bg:p.bg,color:p.color,ink:p.ink,print:p.print,word:p.word,desc:p.desc,image:p.image,payLink:p.payLink}))};
+    const content=b64enc(JSON.stringify(data,null,2)+"\n");
+    say("Publishing products...","");
+    const put=async()=>api("PUT",base()+cpath("products.json"),{message:"Update store products",content:content,branch:gh.branch,sha:sha||undefined});
+    let res;
+    try{res=await put()}catch(e){
+      if(e.status===409||e.status===422){try{const f=await api("GET",base()+cpath("products.json")+"?ref="+encodeURIComponent(gh.branch));sha=f.sha}catch(_){sha=null}res=await put()}else throw e;
+    }
+    sha=res.content.sha;
+    ids.forEach(id=>{URL.revokeObjectURL(pending[id].url);delete pending[id]});
+    dirty=false;say("Published. Your store updates in 1-2 minutes.","ok");
+  }catch(e){say("Publish failed: "+e.message,"err")}
+  btn.disabled=false;
+};
+</script>
+</body>
+</html>
